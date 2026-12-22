@@ -14,7 +14,8 @@ public class NumericMetricTest {
                             .hostname("localhost")
                             .port(8125)
                             .enableTelemetry(false)
-                            .originDetectionEnabled(false));
+                            .originDetectionEnabled(false)
+                            .resolve());
         }
 
         @Override

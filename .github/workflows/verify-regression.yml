@@ -1,0 +1,34 @@
+name: Regression tests
+on:
+  push:
+    branches: [test-drain-last-buffer-on-shutdown]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Reproduce dropped final packet on master
+        run: |
+          git restore --source=86846ceb5a96471d9cf8b415da64340b8042b17c -- src/main/java/com/timgroup/statsd/StatsDSender.java
+          if mvn -B -ntp -Dtest=StatsDSenderTest test >/tmp/before.log 2>&1; then echo 'Unexpected pass on master'; exit 1; fi
+          tail -45 /tmp/before.log
+          grep -F 'expected:<1> but was:<0>' /tmp/before.log
+          git restore --source=HEAD -- src/main/java/com/timgroup/statsd/StatsDSender.java
+      - name: Run the regression
+        run: mvn -B -ntp -Dtest=StatsDSenderTest clean test
+      - name: Run full suite
+        run: |
+          git diff --check 86846ceb5a96471d9cf8b415da64340b8042b17c HEAD -- src/main/java/com/timgroup/statsd/StatsDSender.java src/test/java/com/timgroup/statsd/StatsDSenderTest.java
+          mvn -B -ntp test
+      - name: Check formatting
+        run: mvn -B -ntp spotless:check

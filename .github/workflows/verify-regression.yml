@@ -17,7 +17,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Reproduce precision loss on the original PR revision
+        run: |
+          git restore --source=HEAD~1 -- src/main/java/com/timgroup/statsd/NonBlockingStatsDClient.java
+          if mvn -B -ntp -Dtest=NumericMetricTest test >/tmp/before 2>&1; then exit 1; fi
+          tail -65 /tmp/before
+          grep -F '900719925474099' /tmp/before
+          git restore --source=HEAD -- src/main/java/com/timgroup/statsd/NonBlockingStatsDClient.java
       - name: Verify format and run numeric regression
+        env:
+          DD_ENV: ci
+          DD_SERVICE: worker
+          DD_ENTITY_ID: local-test
         run: |
           mvn -B -ntp spotless:apply
           git diff -- src/main/java/com/timgroup/statsd/NonBlockingStatsDClient.java src/test/java/com/timgroup/statsd/NumericMetricTest.java

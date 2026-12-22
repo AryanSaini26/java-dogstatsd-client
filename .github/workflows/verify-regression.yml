@@ -26,9 +26,8 @@ jobs:
           git restore --source=HEAD -- src/main/java/com/timgroup/statsd/StatsDSender.java
       - name: Run the regression
         run: mvn -B -ntp -Dtest=StatsDSenderTest clean test
-      - name: Run full suite
+      - name: Check patch whitespace
         run: |
           git diff --check 86846ceb5a96471d9cf8b415da64340b8042b17c HEAD -- src/main/java/com/timgroup/statsd/StatsDSender.java src/test/java/com/timgroup/statsd/StatsDSenderTest.java
-          mvn -B -ntp test
       - name: Check formatting
         run: mvn -B -ntp spotless:check

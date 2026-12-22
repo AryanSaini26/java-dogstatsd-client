@@ -18,7 +18,8 @@ public class StatsDSenderTest {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         FinalBatchQueue queue = new FinalBatchQueue(last);
         // Drive the worker loop synchronously to control the shutdown interleaving.
-        StatsDSender sender = new StatsDSender(Channels.newChannel(out), null, pool, queue, 0, null);
+        StatsDSender sender =
+                new StatsDSender(Channels.newChannel(out), null, pool, queue, 0, null);
         queue.sender = sender;
         sender.sendLoop();
         assertEquals(1, out.size());

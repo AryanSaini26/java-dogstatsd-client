@@ -19,7 +19,9 @@ jobs:
           java-version: '17'
       - name: Reproduce precision loss on the original PR revision
         run: |
-          git restore --source=HEAD~1 -- src/main/java/com/timgroup/statsd/NonBlockingStatsDClient.java
+          git restore --source=f2dc9341440354db48e1b79f3c60ed59cff7b9ae -- src/main/java/com/timgroup/statsd/NonBlockingStatsDClient.java
+          mvn -B -ntp spotless:apply
+          git diff -- src/test/java/com/timgroup/statsd/NumericMetricTest.java
           if mvn -B -ntp -Dtest=NumericMetricTest test >/tmp/before 2>&1; then exit 1; fi
           tail -65 /tmp/before
           grep -F '900719925474099' /tmp/before

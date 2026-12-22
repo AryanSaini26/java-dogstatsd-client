@@ -12,7 +12,7 @@ public class NumericMetricTest {
         CapturingClient() {
             super(
                     new NonBlockingStatsDClientBuilder()
-                            .withEnvironmentVariables(Collections.emptyMap())
+                            .withEnvironmentVariables(Collections.<String, String>emptyMap())
                             .hostname("localhost")
                             .port(8125)
                             .enableTelemetry(false)

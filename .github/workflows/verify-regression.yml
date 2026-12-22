@@ -1,0 +1,57 @@
+name: Verify avoid-boxing-numeric-dogstatsd-values
+on:
+  push:
+    branches: [test-avoid-boxing-numeric-dogstatsd-values]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 12
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify format and run numeric regression
+        run: |
+          mvn -B -ntp spotless:apply
+          git diff -- src/main/java/com/timgroup/statsd/NonBlockingStatsDClient.java src/test/java/com/timgroup/statsd/NumericMetricTest.java
+          mvn -B -ntp -Dtest=NumericMetricTest test
+      - name: Compare allocations for one million histogram submissions per round
+        run: |
+          sed -i '$d' src/test/java/com/timgroup/statsd/NumericMetricTest.java
+          cat >> src/test/java/com/timgroup/statsd/NumericMetricTest.java <<'EOF'
+              @Test
+              public void measure() {
+                  CapturingClient client = new CapturingClient();
+                  try {
+                      String[] tags = new String[0];
+                      com.sun.management.ThreadMXBean mx = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
+                      long id = Thread.currentThread().getId();
+                      for (int j = 0; j < 5; j++) {
+                          long start = mx.getThreadAllocatedBytes(id);
+                          for (int i = 0; i < 1000000; i++) {
+                              client.histogram("delay", i + 0.125, tags);
+                          }
+                          System.out.println("BYTES_PER_HISTOGRAM " + (mx.getThreadAllocatedBytes(id) - start) / 1000000.0);
+                      }
+                  } finally {
+                      client.stop();
+                  }
+              }
+          }
+          EOF
+          git restore --source=d56540ff678473ef990c5ad4a73f88ad07253a14 -- src/main/java/com/timgroup/statsd/NonBlockingStatsDClient.java
+          mvn -B -ntp spotless:apply
+          mvn -B -ntp -Dtest=NumericMetricTest#measure clean test
+          git restore --source=HEAD -- src/main/java/com/timgroup/statsd/NonBlockingStatsDClient.java
+          mvn -B -ntp spotless:apply
+          mvn -B -ntp -Dtest=NumericMetricTest#measure clean test
+          git restore --source=HEAD -- src/test/java/com/timgroup/statsd/NumericMetricTest.java
+      - name: Full test suite and formatting
+        run: mvn -B -ntp clean test spotless:check
